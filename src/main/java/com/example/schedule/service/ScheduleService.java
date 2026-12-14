@@ -18,15 +18,18 @@ public class ScheduleService {
 		this.scheduleRepository = scheduleRepository;
 	}
 
-	public Schedule createSchedule(Schedule schedule) {
-
+	private void validateDateTime(Schedule schedule) {
 		if (schedule.getStartDateTime() == null || schedule.getEndDateTime() == null) {
 			throw new IllegalArgumentException("開始日時と終了日時は必須です");
 		}
-
 		if (!schedule.getEndDateTime().isAfter(schedule.getStartDateTime())) {
 			throw new IllegalArgumentException("日時が不正です");
 		}
+	}
+
+	public Schedule createSchedule(Schedule schedule) {
+
+		validateDateTime(schedule);
 
 		return scheduleRepository.save(schedule);
 
@@ -45,8 +48,12 @@ public class ScheduleService {
 		Schedule schedule = scheduleRepository.findById(id)
 				.orElseThrow(() -> new IllegalArgumentException("予定が存在しません"));
 
+		validateDateTime(updateSchedule);
+
 		schedule.setTitle(updateSchedule.getTitle());
 		schedule.setContent(updateSchedule.getContent());
+		schedule.setStartDateTime(updateSchedule.getStartDateTime());
+		schedule.setEndDateTime(updateSchedule.getEndDateTime());
 
 		return scheduleRepository.save(schedule);
 	}
