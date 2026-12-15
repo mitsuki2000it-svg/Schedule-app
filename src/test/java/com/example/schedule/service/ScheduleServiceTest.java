@@ -229,10 +229,44 @@ public class ScheduleServiceTest {
 		Schedule schedule = new Schedule();
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
-		
+
 		service.deleteSchedule(1L);
 
 		Mockito.verify(mockRepository, Mockito.times(1)).deleteById(1L);
+	}
+
+	@Test
+	public void getScheduleById_Valid() {
+
+		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+
+		ScheduleService service = new ScheduleService(mockRepository);
+
+		Schedule schedule = new Schedule();
+
+		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
+
+		Schedule result = service.getScheduleById(1L);
+
+		assertEquals(schedule, result);
+
+		Mockito.verify(mockRepository, Mockito.times(1)).findById(1L);
+
+	}
+
+	@Test
+	public void getScheduleById_NotFound_ThrowsException() {
+		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+
+		ScheduleService service = new ScheduleService(mockRepository);
+
+		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
+
+		ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class, () -> service.getScheduleById(1L));
+
+		assertEquals("予定が存在しません", e.getMessage());
+		
+		Mockito.verify(mockRepository, Mockito.times(1)).findById(1L);
 	}
 
 }

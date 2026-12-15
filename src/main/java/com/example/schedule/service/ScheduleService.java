@@ -37,11 +37,11 @@ public class ScheduleService {
 	}
 
 	public List<Schedule> getAllSchedules() {
+		return scheduleRepository.findAll();
+	}
 
-		List<Schedule> schedules = scheduleRepository.findAll();
-
-		return schedules;
-
+	public Schedule getScheduleById(Long id) {
+		return scheduleRepository.findById(id).orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 	}
 
 	public Schedule updatedSchedule(Long id, Schedule updateSchedule) {
@@ -60,8 +60,7 @@ public class ScheduleService {
 	}
 
 	public void deleteSchedule(Long id) {
-		scheduleRepository.findById(id)
-				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
+		scheduleRepository.findById(id).orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
 		scheduleRepository.deleteById(id);
 	}

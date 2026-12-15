@@ -40,6 +40,11 @@ public class ScheduleController {
 		return scheduleService.getAllSchedules();
 	}
 
+	@GetMapping("/schedules/{id}")
+	public Schedule getScheduleById(@PathVariable Long id) {
+		return scheduleService.getScheduleById(id);
+	}
+
 	@DeleteMapping("/schedules/{id}")
 	public void deleteSchedule(@PathVariable Long id) {
 
