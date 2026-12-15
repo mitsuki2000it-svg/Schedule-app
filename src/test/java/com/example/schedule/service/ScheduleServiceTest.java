@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import com.example.schedule.entity.Schedule;
+import com.example.schedule.exception.ScheduleNotFoundException;
 import com.example.schedule.repository.ScheduleRepository;
 
 public class ScheduleServiceTest {
@@ -177,10 +178,61 @@ public class ScheduleServiceTest {
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
 
-		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.updatedSchedule(1L, schedule2));
-		
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.updatedSchedule(1L, schedule2));
+
 		assertEquals("日時が不正です", e.getMessage());
-		
+
 		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any());
 	}
+
+	@Test
+	public void updateSchedule_NotFound_ThrowsException() {
+
+		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+
+		ScheduleService service = new ScheduleService(mockRepository);
+
+		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
+
+		ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class,
+				() -> service.updatedSchedule(1L, null));
+
+		assertEquals("予定が存在しません", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any());
+	}
+
+	@Test
+	public void deleteSchedule_NotFound_ThrowsException() {
+
+		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+
+		ScheduleService service = new ScheduleService(mockRepository);
+
+		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
+
+		ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class, () -> service.deleteSchedule(1L));
+
+		assertEquals("予定が存在しません", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).deleteById(Mockito.any());
+	}
+
+	@Test
+	public void deleteSchedule_Valid() {
+
+		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+
+		ScheduleService service = new ScheduleService(mockRepository);
+
+		Schedule schedule = new Schedule();
+
+		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
+		
+		service.deleteSchedule(1L);
+
+		Mockito.verify(mockRepository, Mockito.times(1)).deleteById(1L);
+	}
+
 }

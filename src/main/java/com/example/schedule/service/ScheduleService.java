@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.schedule.entity.Schedule;
+import com.example.schedule.exception.ScheduleNotFoundException;
 import com.example.schedule.repository.ScheduleRepository;
 
 @Service
@@ -46,7 +47,7 @@ public class ScheduleService {
 	public Schedule updatedSchedule(Long id, Schedule updateSchedule) {
 
 		Schedule schedule = scheduleRepository.findById(id)
-				.orElseThrow(() -> new IllegalArgumentException("予定が存在しません"));
+				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
 		validateDateTime(updateSchedule);
 
@@ -60,7 +61,7 @@ public class ScheduleService {
 
 	public void deleteSchedule(Long id) {
 		scheduleRepository.findById(id)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "予定が見つかりませんでした"));
+				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
 		scheduleRepository.deleteById(id);
 	}
