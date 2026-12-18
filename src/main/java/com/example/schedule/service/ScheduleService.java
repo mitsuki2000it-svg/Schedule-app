@@ -1,11 +1,12 @@
 package com.example.schedule.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.example.schedule.dto.ScheduleRequest;
+import com.example.schedule.dto.ScheduleResponse;
 import com.example.schedule.entity.Schedule;
 import com.example.schedule.exception.ScheduleNotFoundException;
 import com.example.schedule.repository.ScheduleRepository;
@@ -19,49 +20,71 @@ public class ScheduleService {
 		this.scheduleRepository = scheduleRepository;
 	}
 
-	private void validateDateTime(Schedule schedule) {
-		if (schedule.getStartDateTime() == null || schedule.getEndDateTime() == null) {
+	private void validateDateTime(LocalDateTime startDateTime, LocalDateTime endDateTime) {
+		if (startDateTime == null || endDateTime == null) {
 			throw new IllegalArgumentException("開始日時と終了日時は必須です");
 		}
-		if (!schedule.getEndDateTime().isAfter(schedule.getStartDateTime())) {
+		if (!endDateTime.isAfter(startDateTime)) {
 			throw new IllegalArgumentException("日時が不正です");
 		}
 	}
 
-	public Schedule createSchedule(Schedule schedule) {
+	public ScheduleResponse createSchedule(ScheduleRequest request) {
 
-		validateDateTime(schedule);
+		Schedule schedule = toEntity(request);
 
-		return scheduleRepository.save(schedule);
+		validateDateTime(schedule.getStartDateTime(), schedule.getEndDateTime());
+
+		return toResponse(scheduleRepository.save(schedule));
 
 	}
 
-	public List<Schedule> getAllSchedules() {
-		return scheduleRepository.findAll();
+	public List<ScheduleResponse> getAllSchedules() {
+		return scheduleRepository.findAll().stream().map(this::toResponse).toList();
 	}
 
-	public Schedule getScheduleById(Long id) {
-		return scheduleRepository.findById(id).orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
+	public ScheduleResponse getScheduleById(Long id) {
+		Schedule schedule = scheduleRepository.findById(id)
+				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
+
+		return toResponse(schedule);
 	}
 
-	public Schedule updatedSchedule(Long id, Schedule updateSchedule) {
+	public ScheduleResponse updatedSchedule(Long id, ScheduleRequest updateRequest) {
 
 		Schedule schedule = scheduleRepository.findById(id)
 				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
-		validateDateTime(updateSchedule);
+		validateDateTime(updateRequest.getStartDateTime(), updateRequest.getEndDateTime());
 
-		schedule.setTitle(updateSchedule.getTitle());
-		schedule.setContent(updateSchedule.getContent());
-		schedule.setStartDateTime(updateSchedule.getStartDateTime());
-		schedule.setEndDateTime(updateSchedule.getEndDateTime());
+		schedule.setTitle(updateRequest.getTitle());
+		schedule.setContent(updateRequest.getContent());
+		schedule.setStartDateTime(updateRequest.getStartDateTime());
+		schedule.setEndDateTime(updateRequest.getEndDateTime());
 
-		return scheduleRepository.save(schedule);
+		return toResponse(scheduleRepository.save(schedule));
 	}
 
 	public void deleteSchedule(Long id) {
 		scheduleRepository.findById(id).orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
 		scheduleRepository.deleteById(id);
+	}
+
+	private ScheduleResponse toResponse(Schedule schedule) {
+		return new ScheduleResponse(schedule.getId(), schedule.getTitle(), schedule.getContent(),
+				schedule.getStartDateTime(), schedule.getEndDateTime());
+	}
+
+	private Schedule toEntity(ScheduleRequest request) {
+
+		Schedule schedule = new Schedule();
+
+		schedule.setTitle(request.getTitle());
+		schedule.setContent(request.getContent());
+		schedule.setStartDateTime(request.getStartDateTime());
+		schedule.setEndDateTime(request.getEndDateTime());
+
+		return schedule;
 	}
 }

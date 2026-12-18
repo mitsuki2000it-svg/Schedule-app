@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.schedule.entity.Schedule;
+import com.example.schedule.dto.ScheduleRequest;
+import com.example.schedule.dto.ScheduleResponse;
 import com.example.schedule.service.ScheduleService;
 
 @RestController
@@ -22,32 +23,28 @@ public class ScheduleController {
 		this.scheduleService = scheduleService;
 
 	}
-
 	@PostMapping("/schedules")
-	public Schedule createSchedule(@RequestBody Schedule schedule) {
-
+	public ScheduleResponse createSchedule(@RequestBody ScheduleRequest schedule) {
 		return scheduleService.createSchedule(schedule);
 	}
 
 	@PutMapping("/schedules/{id}")
-	public Schedule updatedSchedule(@PathVariable Long id, @RequestBody Schedule updateSchedule) {
+	public ScheduleResponse updatedSchedule(@PathVariable Long id, @RequestBody ScheduleRequest updateSchedule) {
 		return scheduleService.updatedSchedule(id, updateSchedule);
 	}
 
 	@GetMapping("/schedules")
-	public List<Schedule> getAllSchedules() {
-
+	public List<ScheduleResponse> getAllSchedules() {
 		return scheduleService.getAllSchedules();
 	}
 
 	@GetMapping("/schedules/{id}")
-	public Schedule getScheduleById(@PathVariable Long id) {
+	public ScheduleResponse getScheduleById(@PathVariable Long id) {
 		return scheduleService.getScheduleById(id);
 	}
 
 	@DeleteMapping("/schedules/{id}")
 	public void deleteSchedule(@PathVariable Long id) {
-
 		scheduleService.deleteSchedule(id);
 	}
 

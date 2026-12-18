@@ -4,127 +4,146 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
+import com.example.schedule.dto.ScheduleRequest;
+import com.example.schedule.dto.ScheduleResponse;
 import com.example.schedule.entity.Schedule;
 import com.example.schedule.exception.ScheduleNotFoundException;
 import com.example.schedule.repository.ScheduleRepository;
 
 public class ScheduleServiceTest {
 
+	private ScheduleRepository mockRepository;
+	private ScheduleService service;
+
+	@BeforeEach
+	void setUp() {
+		mockRepository = Mockito.mock(ScheduleRepository.class);
+		service = new ScheduleService(mockRepository);
+	}
+
 	@Test
-	public void createSchedule_InvalidDate_ThrowsException() {
+	void createSchedule_InvalidDate_ThrowsException() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
-
-		Schedule schedule = new Schedule();
+		ScheduleRequest request = new ScheduleRequest();
 
 		LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 15, 0);
 		LocalDateTime dateTime2 = LocalDateTime.of(2026, 12, 15, 14, 0);
 
-		schedule.setStartDateTime(dateTime);
-		schedule.setEndDateTime(dateTime2);
+		request.setStartDateTime(dateTime);
+		request.setEndDateTime(dateTime2);
 
-		assertThrows(IllegalArgumentException.class, () -> service.createSchedule(schedule));
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.createSchedule(request));
 
-		Mockito.verify(mockRepository, Mockito.never()).save(schedule);
+		assertEquals("日時が不正です", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any(Schedule.class));
 
 	}
 
 	@Test
-	public void createSchedule_ValidDate() {
+	void createSchedule_ValidDate() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
-
-		Schedule schedule = new Schedule();
+		ScheduleRequest request = new ScheduleRequest();
 
 		LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 14, 0);
 		LocalDateTime dateTime2 = LocalDateTime.of(2026, 12, 15, 15, 0);
 
-		schedule.setStartDateTime(dateTime);
-		schedule.setEndDateTime(dateTime2);
+		request.setTitle("Javaの勉強");
+		request.setContent("正常系テスト");
+		request.setStartDateTime(dateTime);
+		request.setEndDateTime(dateTime2);
 
-		Mockito.when(mockRepository.save(schedule)).thenReturn(schedule);
+		Mockito.when(mockRepository.save(Mockito.any(Schedule.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
 
-		Schedule result = service.createSchedule(schedule);
+		ScheduleResponse result = service.createSchedule(request);
 
-		assertEquals(schedule, result);
+		assertEquals(request.getTitle(), result.getTitle());
+		assertEquals(request.getContent(), result.getContent());
+		assertEquals(request.getStartDateTime(), result.getStartDateTime());
+		assertEquals(request.getEndDateTime(), result.getEndDateTime());
 
-		Mockito.verify(mockRepository, Mockito.times(1)).save(schedule);
+		ArgumentCaptor<Schedule> captor = ArgumentCaptor.forClass(Schedule.class);
+
+		Mockito.verify(mockRepository, Mockito.times(1)).save(captor.capture());
+
+		Schedule captured = captor.getValue();
+
+		assertEquals(request.getTitle(), captured.getTitle());
+		assertEquals(request.getContent(), captured.getContent());
+		assertEquals(request.getStartDateTime(), captured.getStartDateTime());
+		assertEquals(request.getEndDateTime(), captured.getEndDateTime());
+
 	}
 
 	@Test
-	public void createSchedule_SameDateTime_ThrowsException() {
+	void createSchedule_SameDateTime_ThrowsException() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
-
-		Schedule schedule = new Schedule();
+		ScheduleRequest request = new ScheduleRequest();
 
 		LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 14, 0);
 		LocalDateTime dateTime2 = LocalDateTime.of(2026, 12, 15, 14, 0);
 
-		schedule.setStartDateTime(dateTime);
-		schedule.setEndDateTime(dateTime2);
+		request.setStartDateTime(dateTime);
+		request.setEndDateTime(dateTime2);
 
-		assertThrows(IllegalArgumentException.class, () -> service.createSchedule(schedule));
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.createSchedule(request));
 
-		Mockito.verify(mockRepository, Mockito.never()).save(schedule);
+		assertEquals("日時が不正です", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any(Schedule.class));
 	}
 
 	@Test
-	public void createSchedule_NullStartDateTime_ThrowsException() {
+	void createSchedule_NullStartDateTime_ThrowsException() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
-
-		Schedule schedule = new Schedule();
+		ScheduleRequest request = new ScheduleRequest();
 
 		LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 15, 0);
 
-		schedule.setStartDateTime(null);
-		schedule.setEndDateTime(dateTime);
+		request.setStartDateTime(null);
+		request.setEndDateTime(dateTime);
 
-		assertThrows(IllegalArgumentException.class, () -> service.createSchedule(schedule));
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.createSchedule(request));
 
-		Mockito.verify(mockRepository, Mockito.never()).save(schedule);
+		assertEquals("開始日時と終了日時は必須です", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any(Schedule.class));
 
 	}
 
 	@Test
-	public void createSchedule_NullEndDateTime_ThrowsException() {
+	void createSchedule_NullEndDateTime_ThrowsException() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
-
-		Schedule schedule = new Schedule();
+		ScheduleRequest request = new ScheduleRequest();
 
 		LocalDateTime dateTime = LocalDateTime.of(2026, 12, 15, 14, 0);
 
-		schedule.setStartDateTime(dateTime);
-		schedule.setEndDateTime(null);
+		request.setStartDateTime(dateTime);
+		request.setEndDateTime(null);
 
-		assertThrows(IllegalArgumentException.class, () -> service.createSchedule(schedule));
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.createSchedule(request));
 
-		Mockito.verify(mockRepository, Mockito.never()).save(schedule);
+		assertEquals("開始日時と終了日時は必須です", e.getMessage());
+
+		Mockito.verify(mockRepository, Mockito.never()).save(Mockito.any(Schedule.class));
 	}
 
 	@Test
-	public void updateSchedule_Valid() {
-
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
+	void updateSchedule_Valid() {
 
 		Schedule schedule = new Schedule();
 
@@ -133,34 +152,30 @@ public class ScheduleServiceTest {
 		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 12, 14, 0));
 		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 12, 15, 0));
 
-		Schedule schedule2 = new Schedule();
+		ScheduleRequest updateRequest = new ScheduleRequest();
 
-		schedule2.setTitle("Pythonの勉強");
-		schedule2.setContent("基礎の勉強");
-		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 14, 14, 0));
-		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 14, 15, 0));
+		updateRequest.setTitle("Pythonの勉強");
+		updateRequest.setContent("基礎の勉強");
+		updateRequest.setStartDateTime(LocalDateTime.of(2026, 12, 14, 14, 0));
+		updateRequest.setEndDateTime(LocalDateTime.of(2026, 12, 14, 15, 0));
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
 
 		Mockito.when(mockRepository.save(schedule)).thenReturn(schedule);
 
-		Schedule result = service.updatedSchedule(1L, schedule2);
+		ScheduleResponse result = service.updatedSchedule(1L, updateRequest);
 
-		assertEquals(schedule2.getTitle(), result.getTitle());
-		assertEquals(schedule2.getContent(), result.getContent());
-		assertEquals(schedule2.getStartDateTime(), result.getStartDateTime());
-		assertEquals(schedule2.getEndDateTime(), result.getEndDateTime());
+		assertEquals(updateRequest.getTitle(), result.getTitle());
+		assertEquals(updateRequest.getContent(), result.getContent());
+		assertEquals(updateRequest.getStartDateTime(), result.getStartDateTime());
+		assertEquals(updateRequest.getEndDateTime(), result.getEndDateTime());
 
 		Mockito.verify(mockRepository, Mockito.times(1)).save(schedule);
 
 	}
 
 	@Test
-	public void updateSchedule_Invalid_ThrowsException() {
-
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
+	void updateSchedule_Invalid_ThrowsException() {
 
 		Schedule schedule = new Schedule();
 
@@ -169,17 +184,17 @@ public class ScheduleServiceTest {
 		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 12, 14, 0));
 		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 12, 15, 0));
 
-		Schedule schedule2 = new Schedule();
+		ScheduleRequest updateRequest = new ScheduleRequest();
 
-		schedule2.setTitle("Pythonの勉強");
-		schedule2.setContent("基礎の勉強");
-		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 14, 15, 0));
-		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 14, 14, 0));
+		updateRequest.setTitle("Pythonの勉強");
+		updateRequest.setContent("基礎の勉強");
+		updateRequest.setStartDateTime(LocalDateTime.of(2026, 12, 14, 15, 0));
+		updateRequest.setEndDateTime(LocalDateTime.of(2026, 12, 14, 14, 0));
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
 
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-				() -> service.updatedSchedule(1L, schedule2));
+				() -> service.updatedSchedule(1L, updateRequest));
 
 		assertEquals("日時が不正です", e.getMessage());
 
@@ -187,16 +202,19 @@ public class ScheduleServiceTest {
 	}
 
 	@Test
-	public void updateSchedule_NotFound_ThrowsException() {
+	void updateSchedule_NotFound_ThrowsException() {
 
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
+		ScheduleRequest updateRequest = new ScheduleRequest();
 
-		ScheduleService service = new ScheduleService(mockRepository);
+		updateRequest.setTitle("Javaの勉強");
+		updateRequest.setContent("テストの勉強");
+		updateRequest.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
+		updateRequest.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
 
 		ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class,
-				() -> service.updatedSchedule(1L, null));
+				() -> service.updatedSchedule(1L, updateRequest));
 
 		assertEquals("予定が存在しません", e.getMessage());
 
@@ -205,10 +223,6 @@ public class ScheduleServiceTest {
 
 	@Test
 	public void deleteSchedule_NotFound_ThrowsException() {
-
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
 
@@ -220,11 +234,7 @@ public class ScheduleServiceTest {
 	}
 
 	@Test
-	public void deleteSchedule_Valid() {
-
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
+	void deleteSchedule_Valid() {
 
 		Schedule schedule = new Schedule();
 
@@ -236,37 +246,78 @@ public class ScheduleServiceTest {
 	}
 
 	@Test
-	public void getScheduleById_Valid() {
-
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
+	void getScheduleById_Valid() {
 
 		Schedule schedule = new Schedule();
 
+		schedule.setTitle("Javaの勉強");
+		schedule.setContent("テストの勉強");
+		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
+		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
+
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.of(schedule));
 
-		Schedule result = service.getScheduleById(1L);
+		ScheduleResponse result = service.getScheduleById(1L);
 
-		assertEquals(schedule, result);
+		assertEquals(schedule.getTitle(), result.getTitle());
+		assertEquals(schedule.getContent(), result.getContent());
+		assertEquals(schedule.getStartDateTime(), result.getStartDateTime());
+		assertEquals(schedule.getEndDateTime(), result.getEndDateTime());
 
 		Mockito.verify(mockRepository, Mockito.times(1)).findById(1L);
 
 	}
 
 	@Test
-	public void getScheduleById_NotFound_ThrowsException() {
-		ScheduleRepository mockRepository = Mockito.mock(ScheduleRepository.class);
-
-		ScheduleService service = new ScheduleService(mockRepository);
+	void getScheduleById_NotFound_ThrowsException() {
 
 		Mockito.when(mockRepository.findById(1L)).thenReturn(Optional.empty());
 
 		ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class, () -> service.getScheduleById(1L));
 
 		assertEquals("予定が存在しません", e.getMessage());
-		
+
 		Mockito.verify(mockRepository, Mockito.times(1)).findById(1L);
+	}
+
+	@Test
+	void getAllSchedules_Valid() {
+
+		Schedule schedule = new Schedule();
+
+		schedule.setTitle("Javaの勉強");
+		schedule.setContent("テストの勉強");
+		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
+		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
+
+		Schedule schedule2 = new Schedule();
+
+		schedule2.setTitle("Pythonの勉強");
+		schedule2.setContent("基礎の勉強");
+		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 16, 14, 0));
+		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 16, 15, 0));
+
+		Mockito.when(mockRepository.findAll()).thenReturn(List.of(schedule, schedule2));
+
+		List<ScheduleResponse> result = service.getAllSchedules();
+
+		assertEquals(2, result.size());
+		assertEquals(schedule.getTitle(), result.get(0).getTitle());
+		assertEquals(schedule2.getTitle(), result.get(1).getTitle());
+
+		Mockito.verify(mockRepository, Mockito.times(1)).findAll();
+
+	}
+
+	@Test
+	void getAllSchedules_Empty() {
+		Mockito.when(mockRepository.findAll()).thenReturn(List.of());
+
+		List<ScheduleResponse> result = service.getAllSchedules();
+
+		assertEquals(0, result.size());
+
+		Mockito.verify(mockRepository, Mockito.times(1)).findAll();
 	}
 
 }
