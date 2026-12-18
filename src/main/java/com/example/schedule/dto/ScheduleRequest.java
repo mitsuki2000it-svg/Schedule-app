@@ -2,6 +2,8 @@ package com.example.schedule.dto;
 
 import java.time.LocalDateTime;
 
+import com.example.schedule.entity.Schedule;
+
 public class ScheduleRequest {
 
 	private String title;
@@ -11,6 +13,17 @@ public class ScheduleRequest {
 	private LocalDateTime startDateTime;
 
 	private LocalDateTime endDateTime;
+
+	public Schedule toEntity() {
+		Schedule schedule = new Schedule();
+
+		schedule.setTitle(title);
+		schedule.setContent(content);
+		schedule.setStartDateTime(startDateTime);
+		schedule.setEndDateTime(endDateTime);
+
+		return schedule;
+	}
 
 	public String getTitle() {
 		return title;

@@ -31,23 +31,23 @@ public class ScheduleService {
 
 	public ScheduleResponse createSchedule(ScheduleRequest request) {
 
-		Schedule schedule = toEntity(request);
+		Schedule schedule = request.toEntity();
 
 		validateDateTime(schedule.getStartDateTime(), schedule.getEndDateTime());
 
-		return toResponse(scheduleRepository.save(schedule));
+		return ScheduleResponse.from(scheduleRepository.save(schedule));
 
 	}
 
 	public List<ScheduleResponse> getAllSchedules() {
-		return scheduleRepository.findAll().stream().map(this::toResponse).toList();
+		return scheduleRepository.findAll().stream().map(ScheduleResponse::from).toList();
 	}
 
 	public ScheduleResponse getScheduleById(Long id) {
 		Schedule schedule = scheduleRepository.findById(id)
 				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
-		return toResponse(schedule);
+		return ScheduleResponse.from(schedule);
 	}
 
 	public ScheduleResponse updatedSchedule(Long id, ScheduleRequest updateRequest) {
@@ -62,7 +62,7 @@ public class ScheduleService {
 		schedule.setStartDateTime(updateRequest.getStartDateTime());
 		schedule.setEndDateTime(updateRequest.getEndDateTime());
 
-		return toResponse(scheduleRepository.save(schedule));
+		return ScheduleResponse.from(scheduleRepository.save(schedule));
 	}
 
 	public void deleteSchedule(Long id) {
@@ -71,20 +71,4 @@ public class ScheduleService {
 		scheduleRepository.deleteById(id);
 	}
 
-	private ScheduleResponse toResponse(Schedule schedule) {
-		return new ScheduleResponse(schedule.getId(), schedule.getTitle(), schedule.getContent(),
-				schedule.getStartDateTime(), schedule.getEndDateTime());
-	}
-
-	private Schedule toEntity(ScheduleRequest request) {
-
-		Schedule schedule = new Schedule();
-
-		schedule.setTitle(request.getTitle());
-		schedule.setContent(request.getContent());
-		schedule.setStartDateTime(request.getStartDateTime());
-		schedule.setEndDateTime(request.getEndDateTime());
-
-		return schedule;
-	}
 }

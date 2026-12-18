@@ -2,6 +2,8 @@ package com.example.schedule.dto;
 
 import java.time.LocalDateTime;
 
+import com.example.schedule.entity.Schedule;
+
 public class ScheduleResponse {
 
 	private final Long id;
@@ -14,12 +16,18 @@ public class ScheduleResponse {
 
 	private final LocalDateTime endDateTime;
 
-	public ScheduleResponse(Long id, String title, String content, LocalDateTime startDateTime, LocalDateTime endDateTime) {
+	public ScheduleResponse(Long id, String title, String content, LocalDateTime startDateTime,
+			LocalDateTime endDateTime) {
 		this.id = id;
 		this.title = title;
 		this.content = content;
 		this.startDateTime = startDateTime;
 		this.endDateTime = endDateTime;
+	}
+
+	public static ScheduleResponse from(Schedule schedule) {
+		return new ScheduleResponse(schedule.getId(), schedule.getTitle(), schedule.getContent(),
+				schedule.getStartDateTime(), schedule.getEndDateTime());
 	}
 
 	public Long getId() {
