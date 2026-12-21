@@ -4,14 +4,23 @@ import java.time.LocalDateTime;
 
 import com.example.schedule.entity.Schedule;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 public class ScheduleRequest {
 
+	@NotBlank(message = "タイトルは必須です")
+	@Size(max = 100, message = "タイトルは100文字以内で入力してください")
 	private String title;
 
+	@Size(max = 500, message = "内容は500文字以内で入力してください")
 	private String content;
 
+	@NotNull(message = "開始日時は必須です")
 	private LocalDateTime startDateTime;
-
+	
+	@NotNull(message = "終了日時は必須です")
 	private LocalDateTime endDateTime;
 
 	public Schedule toEntity() {

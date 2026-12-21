@@ -14,6 +14,8 @@ import com.example.schedule.dto.ScheduleRequest;
 import com.example.schedule.dto.ScheduleResponse;
 import com.example.schedule.service.ScheduleService;
 
+import jakarta.validation.Valid;
+
 @RestController
 public class ScheduleController {
 
@@ -24,12 +26,12 @@ public class ScheduleController {
 
 	}
 	@PostMapping("/schedules")
-	public ScheduleResponse createSchedule(@RequestBody ScheduleRequest schedule) {
+	public ScheduleResponse createSchedule(@Valid @RequestBody ScheduleRequest schedule) {
 		return scheduleService.createSchedule(schedule);
 	}
 
 	@PutMapping("/schedules/{id}")
-	public ScheduleResponse updatedSchedule(@PathVariable Long id, @RequestBody ScheduleRequest updateSchedule) {
+	public ScheduleResponse updatedSchedule(@PathVariable Long id, @Valid @RequestBody ScheduleRequest updateSchedule) {
 		return scheduleService.updatedSchedule(id, updateSchedule);
 	}
 
