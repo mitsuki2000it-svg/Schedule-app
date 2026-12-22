@@ -2,9 +2,10 @@ package com.example.schedule.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -318,6 +319,54 @@ public class ScheduleServiceTest {
 		assertEquals(0, result.size());
 
 		Mockito.verify(mockRepository, Mockito.times(1)).findAll();
+	}
+
+	@Test
+	void getSchedulesByDate_Valid() {
+
+		LocalDate date = LocalDate.of(2026, 12, 15);
+
+		Schedule schedule = new Schedule();
+
+		schedule.setTitle("Javaの勉強");
+		schedule.setContent("テストの勉強");
+		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
+		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
+
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(date.atStartOfDay().plusDays(1),
+				date.atStartOfDay())).thenReturn(List.of(schedule));
+
+		List<ScheduleResponse> result = service.getSchedulesByDate(date);
+
+		assertEquals(1, result.size());
+		assertEquals("Javaの勉強", result.get(0).getTitle());
+		assertEquals("テストの勉強", result.get(0).getContent());
+		assertEquals(LocalDateTime.of(2026, 12, 15, 14, 0), result.get(0).getStartDateTime());
+		assertEquals(LocalDateTime.of(2026, 12, 15, 15, 0), result.get(0).getEndDateTime());
+
+		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
+		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
+
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
+
+	}
+
+	@Test
+	void getSchedulesByDate_Empty() {
+		
+		LocalDate date = LocalDate.of(2026, 12, 15);
+		
+		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
+		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
+		
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart)).thenReturn(List.of());
+		
+		List<ScheduleResponse> result = service.getSchedulesByDate(date);
+		
+		assertTrue(result.isEmpty());
+		
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
+
 	}
 
 }

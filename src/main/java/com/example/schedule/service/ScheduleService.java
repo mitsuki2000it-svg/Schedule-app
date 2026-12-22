@@ -1,5 +1,6 @@
 package com.example.schedule.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -48,6 +49,16 @@ public class ScheduleService {
 				.orElseThrow(() -> new ScheduleNotFoundException("予定が存在しません"));
 
 		return ScheduleResponse.from(schedule);
+	}
+	
+	public List<ScheduleResponse> getSchedulesByDate(LocalDate date){
+		
+		LocalDateTime dayStart = date.atStartOfDay();
+		LocalDateTime dayEnd = date.atStartOfDay().plusDays(1);
+		
+		List<Schedule> schedules = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
+		
+		return schedules.stream().map(ScheduleResponse::from).toList();
 	}
 
 	public ScheduleResponse updatedSchedule(Long id, ScheduleRequest updateRequest) {

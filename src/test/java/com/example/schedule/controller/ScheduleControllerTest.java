@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -75,6 +76,7 @@ public class ScheduleControllerTest {
 				.andExpect(jsonPath("$[1].title").value("Pythonの勉強"));
 
 		Mockito.verify(scheduleService).getAllSchedules();
+		Mockito.verify(scheduleService, Mockito.never()).getSchedulesByDate(Mockito.any());
 	}
 
 	@Test
@@ -85,6 +87,33 @@ public class ScheduleControllerTest {
 		mockMvc.perform(get("/schedules")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 
 		Mockito.verify(scheduleService).getAllSchedules();
+		Mockito.verify(scheduleService, Mockito.never()).getSchedulesByDate(Mockito.any());
+	}
+
+	@Test
+	void getSchedulesBydate_Valid() throws Exception {
+		ScheduleResponse response = new ScheduleResponse(1L, "Javaの勉強", "テスト", LocalDateTime.of(2026, 12, 15, 14, 0),
+				LocalDateTime.of(2026, 12, 15, 15, 0));
+		
+		LocalDate date = LocalDate.of(2026, 12, 15);
+
+		Mockito.when(scheduleService.getSchedulesByDate(date)).thenReturn(List.of(response));
+
+		mockMvc.perform(get("/schedules").param("date", "2026-12-15")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Javaの勉強"));
+
+		Mockito.verify(scheduleService).getSchedulesByDate(date);
+		Mockito.verify(scheduleService, Mockito.never()).getAllSchedules();
+
+	}
+	
+	@Test
+	void getSchedulesByDate_InvalidFormat() throws Exception {
+		
+		mockMvc.perform(get("/schedules").param("date", "abc")).andExpect(status().isBadRequest());
+		
+		Mockito.verifyNoInteractions(scheduleService);
+		
 	}
 
 	@Test
@@ -212,8 +241,9 @@ public class ScheduleControllerTest {
 				    "endDateTime": "2026-12-15T14:00:00"
 				}
 				""";
-		
-		Mockito.when(scheduleService.updatedSchedule(Mockito.eq(1L), Mockito.any(ScheduleRequest.class))).thenThrow(new IllegalArgumentException("日時が不正です"));
+
+		Mockito.when(scheduleService.updatedSchedule(Mockito.eq(1L), Mockito.any(ScheduleRequest.class)))
+				.thenThrow(new IllegalArgumentException("日時が不正です"));
 
 		mockMvc.perform(put("/schedules/1").contentType(MediaType.APPLICATION_JSON).content(json))
 				.andExpect(status().isBadRequest()).andExpect(content().string("日時が不正です"));
