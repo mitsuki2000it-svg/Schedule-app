@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.example.schedule.dto.ScheduleRequest;
@@ -16,6 +17,8 @@ import com.example.schedule.repository.ScheduleRepository;
 public class ScheduleService {
 
 	private final ScheduleRepository scheduleRepository;
+	
+	private static final Sort DEFAULT_SORT = Sort.by(Schedule::getStartDateTime, Schedule::getId).ascending();
 
 	public ScheduleService(ScheduleRepository scheduleRepository) {
 		this.scheduleRepository = scheduleRepository;
@@ -41,7 +44,7 @@ public class ScheduleService {
 	}
 
 	public List<ScheduleResponse> getAllSchedules() {
-		return scheduleRepository.findAll().stream().map(ScheduleResponse::from).toList();
+		return scheduleRepository.findAll(DEFAULT_SORT).stream().map(ScheduleResponse::from).toList();
 	}
 
 	public ScheduleResponse getScheduleById(Long id) {
@@ -56,8 +59,8 @@ public class ScheduleService {
 		LocalDateTime dayStart = date.atStartOfDay();
 		LocalDateTime dayEnd = date.atStartOfDay().plusDays(1);
 		
-		List<Schedule> schedules = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
-		
+		List<Schedule> schedules = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart,DEFAULT_SORT.ascending());
+	
 		return schedules.stream().map(ScheduleResponse::from).toList();
 	}
 

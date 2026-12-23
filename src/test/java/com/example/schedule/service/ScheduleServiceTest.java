@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.data.domain.Sort;
 
 import com.example.schedule.dto.ScheduleRequest;
 import com.example.schedule.dto.ScheduleResponse;
@@ -24,6 +25,7 @@ public class ScheduleServiceTest {
 
 	private ScheduleRepository mockRepository;
 	private ScheduleService service;
+	private static final Sort EXPECTED_SORT = Sort.by("startDateTime", "id").ascending();
 
 	@BeforeEach
 	void setUp() {
@@ -298,7 +300,7 @@ public class ScheduleServiceTest {
 		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 16, 14, 0));
 		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 16, 15, 0));
 
-		Mockito.when(mockRepository.findAll()).thenReturn(List.of(schedule, schedule2));
+		Mockito.when(mockRepository.findAll(EXPECTED_SORT)).thenReturn(List.of(schedule, schedule2));
 
 		List<ScheduleResponse> result = service.getAllSchedules();
 
@@ -306,25 +308,28 @@ public class ScheduleServiceTest {
 		assertEquals(schedule.getTitle(), result.get(0).getTitle());
 		assertEquals(schedule2.getTitle(), result.get(1).getTitle());
 
-		Mockito.verify(mockRepository, Mockito.times(1)).findAll();
+		Mockito.verify(mockRepository, Mockito.times(1)).findAll(EXPECTED_SORT);
 
 	}
 
 	@Test
 	void getAllSchedules_Empty() {
-		Mockito.when(mockRepository.findAll()).thenReturn(List.of());
+		Mockito.when(mockRepository.findAll(EXPECTED_SORT)).thenReturn(List.of());
 
 		List<ScheduleResponse> result = service.getAllSchedules();
 
 		assertEquals(0, result.size());
 
-		Mockito.verify(mockRepository, Mockito.times(1)).findAll();
+		Mockito.verify(mockRepository, Mockito.times(1)).findAll(EXPECTED_SORT);
 	}
 
 	@Test
 	void getSchedulesByDate_Valid() {
 
 		LocalDate date = LocalDate.of(2026, 12, 15);
+
+		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
+		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
 
 		Schedule schedule = new Schedule();
 
@@ -333,8 +338,8 @@ public class ScheduleServiceTest {
 		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
 		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
 
-		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(date.atStartOfDay().plusDays(1),
-				date.atStartOfDay())).thenReturn(List.of(schedule));
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT))
+				.thenReturn(List.of(schedule));
 
 		List<ScheduleResponse> result = service.getSchedulesByDate(date);
 
@@ -344,28 +349,26 @@ public class ScheduleServiceTest {
 		assertEquals(LocalDateTime.of(2026, 12, 15, 14, 0), result.get(0).getStartDateTime());
 		assertEquals(LocalDateTime.of(2026, 12, 15, 15, 0), result.get(0).getEndDateTime());
 
-		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
-		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
-
-		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT);
 
 	}
 
 	@Test
 	void getSchedulesByDate_Empty() {
-		
+
 		LocalDate date = LocalDate.of(2026, 12, 15);
-		
+
 		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
 		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
-		
-		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart)).thenReturn(List.of());
-		
+
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT))
+				.thenReturn(List.of());
+
 		List<ScheduleResponse> result = service.getSchedulesByDate(date);
-		
+
 		assertTrue(result.isEmpty());
-		
-		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart);
+
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT);
 
 	}
 

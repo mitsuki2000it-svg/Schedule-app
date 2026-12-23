@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 
 import com.example.schedule.entity.Schedule;
 
@@ -165,7 +166,7 @@ public class ScheduleRepositoryTest {
 		entityManager.clear();
 
 		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(
-				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0));
+				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0), Sort.unsorted());
 
 		assertEquals(1, result.size());
 		assertEquals("Javaの勉強", result.get(0).getTitle());
@@ -200,7 +201,7 @@ public class ScheduleRepositoryTest {
 		entityManager.clear();
 
 		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(
-				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0));
+				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0), Sort.unsorted());
 
 		assertEquals(3, result.size());
 
@@ -236,35 +237,80 @@ public class ScheduleRepositoryTest {
 		schedule3.setStartDateTime(LocalDateTime.of(2026, 12, 15, 0, 0));
 		schedule3.setEndDateTime(LocalDateTime.of(2026, 12, 16, 0, 0));
 
-	    scheduleRepository.saveAllAndFlush(List.of(schedule, schedule2, schedule3));
+		scheduleRepository.saveAllAndFlush(List.of(schedule, schedule2, schedule3));
 		entityManager.clear();
 
-		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(LocalDateTime.of(2026, 12, 16, 0, 0),
-				LocalDateTime.of(2026, 12, 15, 0, 0));
-		
+		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(
+				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0), Sort.unsorted());
+
 		assertEquals(1, result.size());
 		assertEquals("SQLの勉強", result.get(0).getTitle());
 
 	}
-	
+
 	@Test
 	void findSchedulesByDate_Empty() {
-		
+
 		Schedule schedule = new Schedule();
-		
+
 		schedule.setTitle("Javaの勉強");
 		schedule.setContent("テスト");
 		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 14, 0, 0));
 		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 0, 0));
-		
+
 		scheduleRepository.saveAndFlush(schedule);
 		entityManager.clear();
-		
-		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(LocalDateTime.of(2026, 12, 16, 0, 0),
-				LocalDateTime.of(2026, 12, 15, 0, 0));
-		
+
+		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(
+				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0), Sort.unsorted());
+
 		assertTrue(result.isEmpty());
+
+	}
+
+	@Test
+	void findSchedulesByDate_Sorted() {
+
+		Schedule schedule = new Schedule();
+		schedule.setTitle("Javaの勉強");
+		schedule.setContent("テスト");
+		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
+		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 16, 0));
+
+		Schedule schedule2 = new Schedule();
+
+		schedule2.setTitle("Pythonの勉強");
+		schedule2.setContent("テスト");
+		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 15, 10, 0));
+		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 15, 11, 0));
+
+		Schedule schedule3 = new Schedule();
+
+		schedule3.setTitle("SQLの勉強");
+		schedule3.setContent("テスト");
+		schedule3.setStartDateTime(LocalDateTime.of(2026, 12, 15, 10, 0));
+		schedule3.setEndDateTime(LocalDateTime.of(2026, 12, 15, 12, 0));
+
+		Schedule schedule4 = new Schedule();
+
+		schedule4.setTitle("HTMLの勉強");
+		schedule4.setContent("テスト");
+		schedule4.setStartDateTime(LocalDateTime.of(2026, 12, 15, 13, 0));
+		schedule4.setEndDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
+
+		scheduleRepository.saveAllAndFlush(List.of(schedule, schedule2, schedule3, schedule4));
+		entityManager.clear();
+
+		List<Schedule> result = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(
+				LocalDateTime.of(2026, 12, 16, 0, 0), LocalDateTime.of(2026, 12, 15, 0, 0),
+				Sort.by("startDateTime", "id").ascending());
 		
+		assertEquals(4, result.size());
+		
+		List<String> titles = result.stream().map(Schedule::getTitle).toList();
+		
+		assertEquals(List.of("Pythonの勉強","SQLの勉強","HTMLの勉強","Javaの勉強"), titles);
+ 
 	}
 
 }
