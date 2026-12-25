@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +20,7 @@ import com.example.schedule.repository.ScheduleRepository;
 public class ScheduleService {
 
 	private final ScheduleRepository scheduleRepository;
-	
+
 	private static final Sort DEFAULT_SORT = Sort.by(Schedule::getStartDateTime, Schedule::getId).ascending();
 
 	public ScheduleService(ScheduleRepository scheduleRepository) {
@@ -43,8 +46,14 @@ public class ScheduleService {
 
 	}
 
-	public List<ScheduleResponse> getAllSchedules() {
-		return scheduleRepository.findAll(DEFAULT_SORT).stream().map(ScheduleResponse::from).toList();
+	public Page<ScheduleResponse> getAllSchedules(int page, int size) {
+
+		Pageable pageable = PageRequest.of(page, size, DEFAULT_SORT);
+
+		Page<Schedule> schedules = scheduleRepository.findAll(pageable);
+		
+		return schedules.map(ScheduleResponse::from);
+
 	}
 
 	public ScheduleResponse getScheduleById(Long id) {
@@ -53,15 +62,18 @@ public class ScheduleService {
 
 		return ScheduleResponse.from(schedule);
 	}
-	
-	public List<ScheduleResponse> getSchedulesByDate(LocalDate date){
-		
+
+	public Page<ScheduleResponse> getSchedulesByDate(LocalDate date, int page, int size) {
+
 		LocalDateTime dayStart = date.atStartOfDay();
 		LocalDateTime dayEnd = date.atStartOfDay().plusDays(1);
-		
-		List<Schedule> schedules = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart,DEFAULT_SORT.ascending());
-	
-		return schedules.stream().map(ScheduleResponse::from).toList();
+
+		Pageable pageable = PageRequest.of(page, size, DEFAULT_SORT);
+
+		Page<Schedule> schedules = scheduleRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart,
+				pageable);
+
+		return schedules.map(ScheduleResponse::from);
 	}
 
 	public ScheduleResponse updatedSchedule(Long id, ScheduleRequest updateRequest) {

@@ -1,8 +1,8 @@
 package com.example.schedule.controller;
 
 import java.time.LocalDate;
-import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +17,8 @@ import com.example.schedule.dto.ScheduleResponse;
 import com.example.schedule.service.ScheduleService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 @RestController
 public class ScheduleController {
@@ -44,13 +46,15 @@ public class ScheduleController {
 	}
 
 	@GetMapping("/schedules")
-	public List<ScheduleResponse> getSchedules(@RequestParam(required = false) LocalDate date) {
+	public Page<ScheduleResponse> getSchedules(@RequestParam(required = false) LocalDate date,
+			@RequestParam(defaultValue = "0") @Min(value = 0, message = "ページ番号は0以上で指定してください") int page,
+			@RequestParam(defaultValue = "10") @Min(value = 1, message = "取得件数は1以上で指定してください") @Max(value = 100, message = "取得件数は100以下で指定してください") int size) {
 
 		if (date == null) {
-			return scheduleService.getAllSchedules();
+			return scheduleService.getAllSchedules(page, size);
 		}
 
-		return scheduleService.getSchedulesByDate(date);
+		return scheduleService.getSchedulesByDate(date, page, size);
 
 	}
 

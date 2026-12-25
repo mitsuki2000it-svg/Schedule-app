@@ -1,15 +1,16 @@
 package com.example.schedule.repository;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.schedule.entity.Schedule;
 
 public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
 
-	List<Schedule> findByStartDateTimeBeforeAndEndDateTimeAfter(LocalDateTime dayEnd, LocalDateTime dayStart, Sort sort);
+	Page<Schedule> findByStartDateTimeBeforeAndEndDateTimeAfter(LocalDateTime dayEnd, LocalDateTime dayStart,
+			Pageable pageable);
 
 }

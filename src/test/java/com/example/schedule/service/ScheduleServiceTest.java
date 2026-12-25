@@ -1,6 +1,7 @@
 package com.example.schedule.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,6 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import com.example.schedule.dto.ScheduleRequest;
@@ -300,27 +305,37 @@ public class ScheduleServiceTest {
 		schedule2.setStartDateTime(LocalDateTime.of(2026, 12, 16, 14, 0));
 		schedule2.setEndDateTime(LocalDateTime.of(2026, 12, 16, 15, 0));
 
-		Mockito.when(mockRepository.findAll(EXPECTED_SORT)).thenReturn(List.of(schedule, schedule2));
+		Pageable pageable = PageRequest.of(0, 10, EXPECTED_SORT);
 
-		List<ScheduleResponse> result = service.getAllSchedules();
+		Page<Schedule> schedules = new PageImpl<>(List.of(schedule, schedule2), pageable, 2);
 
-		assertEquals(2, result.size());
-		assertEquals(schedule.getTitle(), result.get(0).getTitle());
-		assertEquals(schedule2.getTitle(), result.get(1).getTitle());
+		Mockito.when(mockRepository.findAll(pageable)).thenReturn(schedules);
 
-		Mockito.verify(mockRepository, Mockito.times(1)).findAll(EXPECTED_SORT);
+		Page<ScheduleResponse> result = service.getAllSchedules(0, 10);
+
+		assertEquals(2, result.getNumberOfElements());
+		assertEquals("Javaの勉強", result.getContent().get(0).getTitle());
+		assertEquals("Pythonの勉強", result.getContent().get(1).getTitle());
+
+		Mockito.verify(mockRepository).findAll(pageable);
 
 	}
 
 	@Test
 	void getAllSchedules_Empty() {
-		Mockito.when(mockRepository.findAll(EXPECTED_SORT)).thenReturn(List.of());
 
-		List<ScheduleResponse> result = service.getAllSchedules();
+		Pageable pageable = PageRequest.of(0, 10, EXPECTED_SORT);
 
-		assertEquals(0, result.size());
+		Mockito.when(mockRepository.findAll(pageable)).thenReturn(Page.empty(pageable));
 
-		Mockito.verify(mockRepository, Mockito.times(1)).findAll(EXPECTED_SORT);
+		Page<ScheduleResponse> result = service.getAllSchedules(0, 10);
+
+		assertTrue(result.isEmpty());
+		assertEquals(0, result.getTotalElements());
+		assertEquals(0, result.getTotalPages());
+		assertFalse(result.hasNext());
+
+		Mockito.verify(mockRepository).findAll(pageable);
 	}
 
 	@Test
@@ -338,18 +353,22 @@ public class ScheduleServiceTest {
 		schedule.setStartDateTime(LocalDateTime.of(2026, 12, 15, 14, 0));
 		schedule.setEndDateTime(LocalDateTime.of(2026, 12, 15, 15, 0));
 
-		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT))
-				.thenReturn(List.of(schedule));
+		Pageable pageable = PageRequest.of(0, 10, EXPECTED_SORT);
 
-		List<ScheduleResponse> result = service.getSchedulesByDate(date);
+		Page<Schedule> page = new PageImpl<>(List.of(schedule), pageable, 1);
 
-		assertEquals(1, result.size());
-		assertEquals("Javaの勉強", result.get(0).getTitle());
-		assertEquals("テストの勉強", result.get(0).getContent());
-		assertEquals(LocalDateTime.of(2026, 12, 15, 14, 0), result.get(0).getStartDateTime());
-		assertEquals(LocalDateTime.of(2026, 12, 15, 15, 0), result.get(0).getEndDateTime());
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, pageable))
+				.thenReturn(page);
 
-		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT);
+		Page<ScheduleResponse> result = service.getSchedulesByDate(date, 0, 10);
+
+		assertEquals(1, result.getNumberOfElements());
+		assertEquals("Javaの勉強", result.getContent().get(0).getTitle());
+		assertEquals("テストの勉強", result.getContent().get(0).getContent());
+		assertEquals(LocalDateTime.of(2026, 12, 15, 14, 0), result.getContent().get(0).getStartDateTime());
+		assertEquals(LocalDateTime.of(2026, 12, 15, 15, 0), result.getContent().get(0).getEndDateTime());
+
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, pageable);
 
 	}
 
@@ -360,15 +379,21 @@ public class ScheduleServiceTest {
 
 		LocalDateTime dayStart = LocalDateTime.of(2026, 12, 15, 0, 0);
 		LocalDateTime dayEnd = LocalDateTime.of(2026, 12, 16, 0, 0);
+		
+		Pageable pageable = PageRequest.of(0, 10, EXPECTED_SORT);
 
-		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT))
-				.thenReturn(List.of());
+		Mockito.when(mockRepository.findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, pageable))
+				.thenReturn(Page.empty(pageable));
 
-		List<ScheduleResponse> result = service.getSchedulesByDate(date);
+		Page<ScheduleResponse> result = service.getSchedulesByDate(date, 0, 10);
 
 		assertTrue(result.isEmpty());
+		assertEquals(0, result.getTotalElements());
+		assertEquals(0, result.getTotalPages());
+		assertEquals(10, result.getSize());
+		assertFalse(result.hasNext());
 
-		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, EXPECTED_SORT);
+		Mockito.verify(mockRepository).findByStartDateTimeBeforeAndEndDateTimeAfter(dayEnd, dayStart, pageable);
 
 	}
 
